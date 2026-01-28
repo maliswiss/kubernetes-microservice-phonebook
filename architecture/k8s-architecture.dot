@@ -1,0 +1,61 @@
+// Kubernetes Microservice Phonebook — Cluster Architecture (Graphviz DOT)
+// Render: dot -Tpng k8s-architecture.dot -o k8s-architecture.png
+
+digraph K8sArchitecture {
+    rankdir=TB;
+    bgcolor="white";
+    fontname="Helvetica";
+    node [fontname="Helvetica", shape=box, style="rounded,filled", fontsize=10];
+    edge [fontname="Helvetica", fontsize=9];
+
+    user [label="User\n(browser)", fillcolor="#e3f2fd", shape=ellipse];
+
+    subgraph cluster_k8s {
+        label="Kubernetes Cluster";
+        style="rounded,dashed";
+        color="#326ce5";
+        fontsize=13;
+
+        ing [label="Ingress\nrouting rules", fillcolor="#d1c4e9"];
+
+        subgraph cluster_web {
+            label="web-server (Deployment + HPA)";
+            style="rounded"; color="#26a69a";
+            websvc [label="webserver-svc\n(ClusterIP)", fillcolor="#b2dfdb"];
+            web1 [label="web pod", fillcolor="#c8e6c9"];
+            web2 [label="web pod", fillcolor="#c8e6c9"];
+        }
+
+        subgraph cluster_result {
+            label="result-server (Deployment + HPA)";
+            style="rounded"; color="#26a69a";
+            ressvc [label="resultserver-svc", fillcolor="#b2dfdb"];
+            res1 [label="result pod", fillcolor="#c8e6c9"];
+        }
+
+        subgraph cluster_db {
+            label="MySQL (Deployment)";
+            style="rounded"; color="#1565c0";
+            dbsvc [label="mysql-service", fillcolor="#90caf9"];
+            dbpod [label="mysql pod", fillcolor="#bbdefb"];
+            pvc [label="PVC → PV\npersistent storage", fillcolor="#f8bbd0", shape=cylinder];
+        }
+
+        cm  [label="ConfigMap\n(non-secret config)", fillcolor="#fff3e0", shape=note];
+        sec [label="Secret\n(db credentials)", fillcolor="#ffcdd2", shape=note];
+    }
+
+    user -> ing [label="HTTP"];
+    ing -> websvc;
+    ing -> ressvc;
+    websvc -> web1; websvc -> web2;
+    ressvc -> res1;
+    web1 -> dbsvc [label="SQL"];
+    web2 -> dbsvc;
+    res1 -> dbsvc;
+    dbsvc -> dbpod;
+    dbpod -> pvc;
+    cm  -> web1 [label="env", style=dashed];
+    sec -> dbpod [label="env", style=dashed, color="#c62828"];
+    sec -> web1  [label="env", style=dashed, color="#c62828"];
+}
