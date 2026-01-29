@@ -1,0 +1,44 @@
+// Kubernetes Objects & Relationships (Graphviz DOT)
+// Render: dot -Tpng k8s-objects.dot -o k8s-objects.png
+//
+// How the manifest objects relate — Deployments managed by HPAs, exposed by
+// Services, fed by ConfigMap/Secret, with persistent storage for MySQL.
+
+digraph K8sObjects {
+    rankdir=LR;
+    bgcolor="white";
+    fontname="Helvetica";
+    node [fontname="Helvetica", shape=box, style="rounded,filled", fontsize=10];
+    edge [fontname="Helvetica", fontsize=9];
+
+    hpaw [label="webserver-hpa\n(autoscaler)", fillcolor="#fff3e0"];
+    hpar [label="resultserver-hpa", fillcolor="#fff3e0"];
+
+    depw [label="webserver-deploy", fillcolor="#c8e6c9"];
+    depr [label="resultserver-deploy", fillcolor="#c8e6c9"];
+    depm [label="mysql-deploy", fillcolor="#bbdefb"];
+
+    svcw [label="webserver-svc", fillcolor="#b2dfdb"];
+    svcr [label="resultserver-svc", fillcolor="#b2dfdb"];
+    svcm [label="mysql-service", fillcolor="#90caf9"];
+
+    cm   [label="servers-cm\n(ConfigMap)", fillcolor="#ffe0b2", shape=note];
+    secm [label="mysql-secret", fillcolor="#ffcdd2", shape=note];
+    secs [label="servers-secret", fillcolor="#ffcdd2", shape=note];
+
+    pvc  [label="mysql-pvc", fillcolor="#f8bbd0"];
+    pv   [label="mysql-pv", fillcolor="#f8bbd0", shape=cylinder];
+    ing  [label="ingress", fillcolor="#d1c4e9"];
+
+    hpaw -> depw [label="scales"];
+    hpar -> depr [label="scales"];
+    depw -> svcw [label="exposed by", dir=back];
+    depr -> svcr [label="exposed by", dir=back];
+    depm -> svcm [label="exposed by", dir=back];
+    cm   -> depw [label="env"];
+    secm -> depm [label="env"];
+    secs -> depw [label="env"];
+    depm -> pvc -> pv [label="mounts"];
+    ing  -> svcw [label="routes"];
+    ing  -> svcr;
+}
